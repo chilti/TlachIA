@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tlachia-unified-backend"
+version = "0.1.0"
+description = "Unified FastAPI backend integrating TlachIA institutional 7-act template, TlachIA Metrics, KnoMap topology, and SOS MCP visualization adapters"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.6.0",
+    "pydantic-settings>=2.2.0",
+    "python-dotenv>=1.0.0",
+    "clickhouse-connect>=0.7.0",
+    "pandas>=2.0.0",
+    "pyarrow>=14.0.0",
+    "plotly>=5.20.0",
+    "httpx>=0.27.0",
+    "openpyxl>=3.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools]
+packages = ["app"]

@@ -1,0 +1,23 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../sinapsisai"
+		},
+		{
+			"path": "../TlachIA-Agentic"
+		},
+		{
+			"path": "../sos-mcp-services"
+		},
+		{
+			"path": "../tlachia-metrics"
+		},
+		{
+			"path": "../knomap"
+		}
+	],
+	"settings": {}
+}

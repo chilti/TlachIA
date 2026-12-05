@@ -2,9 +2,9 @@
 
 ## Objetivo del Proyecto
 
-**TlachIA** unifica en una sola plataforma de software las capacidades analíticas, topológicas, de visualización y de inteligencia artificial desarrolladas en el ecosistema (`tlachia_unam`, `tlachia-metrics`, `knomap`, `sos-mcp-services` y `TlachIA-Agentic`).
+**TlachIA** es una plataforma integral de inteligencia científica y ciencia abierta diseñada para apoyar la toma de decisiones estratégicas en universidades, centros de investigación, consorcios académicos y organismos de ciencia y tecnología.
 
-Su propósito es ofrecer una herramienta integral para el análisis, diagnóstico y evaluación de la producción científica sobre **OpenAlex** (alojado en **ClickHouse**), combinando **tableros ejecutivos ágiles** para la toma de decisiones institucionales, **cálculo cienciométrico a gran escala** para estudios especializados, **mapas topológicos (SOM / UMAP)** y un **copiloto conversacional** conectado directamente a los datos mediante servidores MCP (*Model Context Protocol*).
+Permite evaluar el desempeño, el impacto internacional, las redes de colaboración y el retorno económico de las políticas de publicación —cuantificando con precisión el gasto en cargos por procesamiento de artículos (APC) y el ahorro generado por el acceso abierto diamante—, combinando tableros ejecutivos de lectura inmediata, análisis comparativos frente a instituciones pares, cartografía avanzada de frentes de conocimiento y un asistente de inteligencia artificial auditado que genera diagnósticos y reportes con cifras verificables.
 
 ---
 

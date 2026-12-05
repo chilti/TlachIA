@@ -9,7 +9,7 @@ from .config import settings
 app = FastAPI(
     title="TlachIA Unified API",
     version="0.1.0",
-    description="Backend unificado: Plantilla Institucional (7 Actos) + TlachIA Metrics + KnoMap SOM/UMAP",
+    description="Backend unificado: Plantilla Institucional (7 Dimensiones Estratégicas) + TlachIA Metrics + KnoMap SOM/UMAP",
 )
 
 app.add_middleware(

@@ -1,18 +1,51 @@
-# TlachIA — Prototipo Unificado de Inteligencia Cienciométrica
+# TlachIA — Plataforma Unificada de Inteligencia Cienciométrica y Ciencia Abierta
 
-Repositorio integrador que ensambla en una sola plataforma de software los cinco proyectos base del ecosistema:
+## Objetivo del Proyecto
 
-- **`sinapsisai` (`tlachia_unam`)**: Diseño de plantilla institucional parametrizable en 7 Actos y consolidación a 2 motores (ClickHouse + SQLite).
-- **`tlachia-metrics`**: Motor de cálculo *pushdown* en ClickHouse (`openalex_indicators_engine`), cubos estáticos, compilador WoS AST, conectores Scopus/PubMed y exportadores Excel/Parquet/ZIP.
-- **`knomap`**: Motor topológico SOM (`SOMSolver` en PyTorch CUDA / CPU), UMAP y modelado de variedades semánticas (`knomap_engine`).
-- **`sos-mcp-services`**: Microservicios FastMCP, generadores visuales Plotly/PyVis (`viz_tools.py`), frentes de investigación (`services/topics`) y biblioteca de *skills*.
-- **`TlachIA-Agentic`**: Interfaz conversacional LibreChat + observabilidad Langfuse + ClickHouse MCP + configuración multi-LLM (`gpt-oss-120b` / Google Gemini).
+**TlachIA** unifica en una sola plataforma de software las capacidades analíticas, topológicas, de visualización y de inteligencia artificial desarrolladas en el ecosistema (`tlachia_unam`, `tlachia-metrics`, `knomap`, `sos-mcp-services` y `TlachIA-Agentic`).
+
+Su propósito es ofrecer una herramienta integral para el análisis, diagnóstico y evaluación de la producción científica sobre **OpenAlex** (alojado en **ClickHouse**), combinando **tableros ejecutivos ágiles** para la toma de decisiones institucionales, **cálculo cienciométrico a gran escala** para estudios especializados, **mapas topológicos (SOM / UMAP)** y un **copiloto conversacional** conectado directamente a los datos mediante servidores MCP (*Model Context Protocol*).
 
 ---
 
-## Instalación rápida (Fase 0 — Entorno de Desarrollo)
+## Funcionalidades Principales
 
-Se recomienda ejecutar dentro de un entorno virtual Python (`>= 3.10`) desde la raíz `TlachIA/`:
+1. **Tablero Institucional Parametrizable (7 Dimensiones Estratégicas)**
+   - Vista ejecutiva adaptable por universidad, facultad o centro de investigación (vía ROR / OpenAlex ID) con carga progresiva de alta velocidad mediante vistas materializadas en ClickHouse:
+     - **Dimensión 1 — Magnitud e Impacto Global:** indicadores clave de producción, citación, impacto normalizado (**FWCI**), percentiles, excelencia (**Top 10% / Top 1%**), índice H y velocidad de citación.
+     - **Dimensión 2 — Trayectoria y Economía de Publicación:** evolución histórica, distribución en las **6 vías de Acceso Abierto** (Diamante, Gold, Híbrido, Verde, Bronce, Cerrado), **gasto estimado en APC (USD)** y **ahorro generado por Acceso Abierto Diamante**.
+     - **Dimensión 3 — Estructura y Especialización del Conocimiento:** perfil temático (índice de concentración de Gini, taxonomía jerárquica de 4 niveles y evolución por campos/tópicos).
+     - **Dimensión 4 — Redes de Colaboración Científica:** mapa geográfico de países colaboradores, tendencia de internacionalización y ranking de socios institucionales nacionales y extranjeros.
+     - **Dimensión 5 — Incidencia Social y Agenda 2030:** matriz interactiva alineada con los **17 Objetivos de Desarrollo Sostenible (ODS)** vinculada directamente con el respaldo documental.
+     - **Dimensión 6 — Radiografía del Claustro SNII y Dependencias:** distribución real por niveles y áreas del padrón SNII, cobertura de identificadores persistentes (ORCID / OpenAlex) y desagregación preliminar por facultades o institutos.
+     - **Dimensión 7 — Evidencia Documental y Síntesis Ejecutiva:** explorador paginado y filtrable de publicaciones con enlace directo a DOI/OpenAlex y acceso contextual al copiloto de IA.
+
+2. **Benchmarking Comparativo entre Instituciones**
+   - Contraste directo entre múltiples universidades, institutos o dependencias pares en indicadores de producción, impacto normalizado, acceso abierto, colaboración y costos APC.
+
+3. **Constructor Avanzado de Corpus y Motor de Indicadores (`tlachia-metrics`)**
+   - Conformación de corpus personalizados mediante filtros facetados, listas de DOIs/IDs, **compilador de sintaxis Web of Science (AST)**, conectores a **Scopus** y **PubMed**, y derivación de artículos citantes y referencias.
+   - Cálculo *pushdown* en ClickHouse de **32+ indicadores** desagregados en **17 entidades analíticas** y exportación en **Excel estilizado, CSV, Parquet y `.zip`**.
+
+4. **Modelado Topológico y Semántico (`knomap` + `Topics`)**
+   - Entrenamiento bajo demanda (GPU CUDA con respaldo en CPU) de **Mapas Autoorganizados de Kohonen (SOM)** con visualización de U-Matrix 2D/3D, planos de componentes por indicador y clustering.
+   - Proyecciones **UMAP** (sobre indicadores o embeddings semánticos), estimación de dimensión intrínseca y detección de frentes de investigación.
+
+5. **Copiloto Cienciométrico Agéntico (`TlachIA-Agentic` / LibreChat + MCPs)**
+   - Asistente conversacional multi-modelo (C3 `gpt-oss-120b` y Google Gemini, con trazabilidad en Langfuse) que consulta ClickHouse y los motores de `tlachia-metrics`, `knomap` y `sos-mcp-services` vía **MCP**, generando gráficas interactivas Plotly/PyVis y borradores de informes técnicos y *policy briefs* con cifras verificadas.
+
+---
+
+## Arquitectura Técnica y Proyectos Integrados
+
+- **Motores de datos consolidados (2):** **ClickHouse** como fuente única analítica (cubos `SummingMergeTree`, vistas materializadas por institución y tabla plana `works_flat` sin `JOIN`s relacionales) + **SQLite** (`tlachia_core.db`, migrable a PostgreSQL) para configuración de instituciones/tenants, padrón SNII, usuarios y cola de trabajos.
+- **Repositorios conectados:** `sinapsisai` (`tlachia_unam`), `tlachia-metrics` (`openalex_indicators_engine`), `knomap` (`knomap_engine`), `sos-mcp-services` y `TlachIA-Agentic`.
+
+---
+
+## Instalación Rápida (Fase 0 — Entorno de Desarrollo)
+
+Ejecutar dentro de un entorno virtual Python (`>= 3.10`) desde la raíz `TlachIA/`:
 
 ```bash
 # 1. Instalar motores compartidos en modo editable (sin duplicar código)
@@ -22,7 +55,7 @@ pip install -e ./backend --no-build-isolation --no-deps
 
 # 2. Configurar variables de entorno
 cp .env.example .env
-# Editar .env con credenciales ClickHouse, ORCID y LLM
+# Editar .env con credenciales ClickHouse, ORCID y LLM (ver guía de túnel SSH si trabajas fuera del C3)
 
 # 3. Verificar Fase 0 (imports editables y health endpoint)
 python tests/test_phase0_imports.py

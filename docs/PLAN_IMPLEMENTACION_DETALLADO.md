@@ -1,6 +1,6 @@
 # Plan Detallado de Implementación de Software: Prototipo Unificado TlachIA
 
-> **Propósito:** Guía técnica ejecutable (Fases 0 a 5) para construir el prototipo unificado **TlachIA**, ensamblando la plantilla institucional de 7 Actos (`sinapsisai/tlachia_unam`), el motor de indicadores (`tlachia-metrics`), el motor topológico SOM/UMAP (`knomap`), los microservicios y visualizaciones (`sos-mcp-services`) y la interfaz conversacional (`TlachIA-Agentic` / LibreChat).  
+> **Propósito:** Guía técnica ejecutable (Fases 0 a 5) para construir el prototipo unificado **TlachIA**, ensamblando la plantilla institucional de 7 Dimensiones Estratégicas (`sinapsisai/tlachia_unam`), el motor de indicadores (`tlachia-metrics`), el motor topológico SOM/UMAP (`knomap`), los microservicios y visualizaciones (`sos-mcp-services`) y la interfaz conversacional (`TlachIA-Agentic` / LibreChat).  
 > **Alcance:** Exclusivamente ingeniería de software, arquitectura de datos, APIs, interfaz web, servicios MCP y pruebas.
 
 ---
@@ -12,7 +12,7 @@ El archivo `TlachIA.code-workspace` agrupa los repositorios que colaboran en est
 | Repositorio | Rol en el Prototipo Unificado | Qué se Reutiliza | Qué se Depreca / No se Integra |
 | :--- | :--- | :--- | :--- |
 | **`TlachIA`** *(este repo)* | Proyecto integrador ligero (`backend/`, `frontend/`, `sql/`, `tests/`) | Orquesta el nuevo portal web unificado, los DDL consolidados y las pruebas de integración. | — |
-| **`sinapsisai`** | Diseño de referencia (`tlachia_unam/PROPUESTA_TLACHIA_UNAM.md`) y esquemas (`database/schemas.md`) | Narrativa en 7 Actos, contrato `tenant_config`, consolidación de motores, patrón de vistas materializadas y bloque SNII (`Acto 6`). | Neo4j, Qdrant, DuckDB (`analytics_cache.duckdb`), los 3 SQLite dispersos y el endpoint monolítico `/api/hierarchy/metrics`. |
+| **`sinapsisai`** | Diseño de referencia (`tlachia_unam/PROPUESTA_TLACHIA_UNAM.md`) y esquemas (`database/schemas.md`) | Estructura de 7 Dimensiones, contrato `tenant_config`, consolidación de motores, patrón de vistas materializadas y bloque SNII (`Dimensión 6`). | Neo4j, Qdrant, DuckDB (`analytics_cache.duckdb`), los 3 SQLite dispersos y el endpoint monolítico `/api/hierarchy/metrics`. |
 | **`tlachia-metrics`** | Motor analítico principal (`openalex_indicators_engine`, instalado en modo editable) | `TlachIAMetricsEngine`, `ClickHousePushdownEngine`, 5 cubos `rag.cube_*`, `wos_parser.py` (AST WoS), `scopus_search.py`, `pubmed_search.py`, `citations.py`, exportadores `.xlsx`/`.parquet`/`.zip` y componentes React (`ScopusControls`, `PubmedControls`, `MetricsConfigTab`, `TablePreviewTab`, `CitingWorksModal`, `CorpusManagerModal`). | Cola en archivos JSON (`data/jobs/`) y control de acceso por whitelist fija en `.env` como única capa de auth. |
 | **`knomap`** | Motor topológico y semántico (`knomap_engine`, instalado en modo editable) | `SOMSolver` (PyTorch CUDA con fallback CPU), `detect_hardware`, `run_umap`, `recommend_training_epochs`, `compute_weight_drift`, `semantic_engine`, `main_engine`. | Empaquetado Electron / instaladores de escritorio. |
 | **`sos-mcp-services`** | Capa MCP HTTP/SSE + generadores visuales + biblioteca de *skills* | `services/openalex/tools/viz_tools.py` (15+ gráficos Plotly/PyVis), `services/knomap`, `services/topics` (Leiden/AMI), `services/plmetrix` (Lotka/Bradford/Price), `services/revistaslatam` y `.agents/skills/`. | Rutas absolutas (`/home/...`, `/mnt/expansion/...`), `services/openproject`, `mattermost` y SQL abierto sin restricciones para usuarios externos. |
@@ -25,7 +25,7 @@ El archivo `TlachIA.code-workspace` agrupa los repositorios que colaboran en est
 ```mermaid
 flowchart TB
     subgraph FE ["Frontend Unificado (TlachIA/frontend + TlachIA-Agentic)"]
-        UI_EXEC["Portal React (Vite)\n7 Actos + Benchmarking + Corpus Builder + Visor SOM/UMAP"]
+        UI_EXEC["Portal React (Vite)\n7 Dimensiones + Benchmarking + Corpus Builder + Visor SOM/UMAP"]
         UI_CHAT["LibreChat (:3080)\nCopiloto Agéntico + Panel de Artefactos + Langfuse"]
     end
 
@@ -60,7 +60,7 @@ flowchart TB
 1. **Cero duplicación de fórmulas:** Nunca reescribir cálculos de FWCI, percentiles, 6 vías OA, APC USD ni ahorro Diamante en SQL suelto dentro de rutas nuevas; reutilizar `openalex_indicators_engine` o vistas materializadas con exactamente las mismas definiciones documentadas en `tlachia-metrics/docs/INDICATORS_DICTIONARY.md`.
 2. **Cero `JOIN`s relacionales en ClickHouse:** Todas las consultas sobre `rag.works_flat` deben usar `ARRAY JOIN` local y funciones de arreglo (`has`, `arrayExists`, `arrayCount`), respetando `max_threads=4` y `max_memory_usage=8GB`.
 3. **Configuración por `.env`:** Cero credenciales en código fuente y cero rutas absolutas de servidor (`/home/...`, `/mnt/...`).
-4. **Separación de latencias:** Las vistas de los 7 Actos deben leer de vistas materializadas/cubos (`< 100 ms`). Todo cálculo pesado (`ClickHousePushdownEngine`, `SOMSolver`, `run_umap`) debe pasar por la cola asíncrona (`job_worker.py`) con caché en disco.
+4. **Separación de latencias:** Las vistas de las 7 Dimensiones deben leer de vistas materializadas/cubos (`< 100 ms`). Todo cálculo pesado (`ClickHousePushdownEngine`, `SOMSolver`, `run_umap`) debe pasar por la cola asíncrona (`job_worker.py`) con caché en disco.
 
 ---
 
@@ -88,17 +88,17 @@ Tomando como base las columnas reales de `rag.works_flat` (`institution_rors`, `
 
 1. **`rag.inst_annual_mv`** (`ENGINE = SummingMergeTree`, `ORDER BY (institution_ror, publication_year, doc_type)`):
    - Acumuladores: `doc_count`, `cits_sum`, `docs_cited_sum`, `fwci_sum`, `percentile_sum`, `top_10_sum`, `top_1_sum`, `oa_total_sum`, `diamond_sum`, `gold_sum`, `hybrid_sum`, `green_sum`, `bronze_sum`, `closed_sum`, `doaj_sum`, `cwts_core_sum`, `intl_collab_sum`, `domestic_collab_sum`, `global_south_sum`, `industry_sum`, `apc_paid_usd_sum`, `apc_docs_count`, `diamond_savings_usd_sum`, `retracted_sum`, `paratext_sum`.
-   - Alimenta los **Actos 1 y 2** (KPIs Hero, evolución dual 1980–2026, 6 vías OA, tipos documentales, gasto APC y ahorro Diamante).
+   - Alimenta las **Dimensiones 1 y 2** (KPIs Hero, evolución dual 1980–2026, 6 vías OA, tipos documentales, gasto APC y ahorro Diamante).
 2. **`rag.inst_topics_mv`** (`ENGINE = SummingMergeTree`, `ORDER BY (institution_ror, publication_year, domain, field, subfield, topic)`):
    - Acumuladores: `doc_count`, `cits_sum`, `fwci_sum`, `top_10_sum`.
-   - Alimenta el **Acto 3** (Sunburst de 4 niveles, índice de Gini temático y evolución temporal).
+   - Alimenta la **Dimensión 3** (Sunburst de 4 niveles, índice de Gini temático y evolución temporal).
 3. **`rag.inst_sdg_mv`** (`ENGINE = SummingMergeTree`, `ORDER BY (institution_ror, publication_year, sdg_id)`):
    - Acumuladores: `doc_count`, `cits_sum`, `fwci_sum`, `top_10_sum`.
-   - Alimenta el **Acto 5** (Matriz de los 17 ODS).
+   - Alimenta la **Dimensión 5** (Matriz de los 17 ODS).
 4. **`rag.inst_collab_mv`** (`ENGINE = SummingMergeTree`, `ORDER BY (institution_ror, publication_year, partner_type, partner_code)`):
    - Donde `partner_type` distingue `'country'` (`all_country_codes`) vs `'institution'` (`institution_rors`).
    - Acumuladores: `doc_count`, `cits_sum`, `fwci_sum`.
-   - Alimenta el **Acto 4** (Mapa coroplético mundial y ranking dual de socios nacionales/internacionales).
+   - Alimenta la **Dimensión 4** (Mapa coroplético mundial y ranking dual de socios nacionales/internacionales).
 
 ### 1.2. Script de Poblado Controlado (`sql/populate_inst_mvs.py`)
 - Seguir exactamente la estrategia *Zero-Impact* de `tlachia-metrics/scripts/populate_static_cubes.py`:
@@ -139,7 +139,7 @@ backend/app/
 ├── routers/
 │   ├── auth.py              # ORCID OAuth 2.0 (adaptado de tlachia-metrics/api/routers/auth.py)
 │   ├── tenants.py           # GET /api/v1/tenants y /api/v1/tenants/{slug}
-│   ├── institutions.py      # Endpoints progresivos de los 7 Actos
+│   ├── institutions.py      # Endpoints progresivos de las 7 Dimensiones
 │   ├── benchmark.py         # Comparación multi-institución
 │   ├── corpus.py            # Constructor facetado, WoS AST, Scopus, PubMed, citas, exports
 │   └── topology.py          # Lanzamiento, polling y lectura de jobs SOM y UMAP
@@ -193,33 +193,33 @@ backend/app/
   - Semáforo 2 (`MAX_CONCURRENT_GPU_JOBS = 1`): evita colisiones de VRAM (`CUDA OOM`) al entrenar SOM o UMAP en GPU.
 
 **Verificación Fase 2:**
-- `pytest` cubriendo endpoints de los 7 Actos, comparación de 3 instituciones, compilación WoS, generación Plotly JSON y ejecución de un job `SOM` de prueba sobre un paquete de muestra con lectura desde caché en la segunda llamada.
+- `pytest` cubriendo endpoints de las 7 Dimensiones, comparación de 3 instituciones, compilación WoS, generación Plotly JSON y ejecución de un job `SOM` de prueba sobre un paquete de muestra con lectura desde caché en la segunda llamada.
 
 ---
 
 ## 6. Fase 3 — Frontend Unificado (`TlachIA/frontend/`)
 
-**Objetivo:** Construir una única aplicación React + Vite que integre la narrativa ejecutiva de 7 Actos, Benchmarking, constructor avanzado de `tlachia-metrics` y visor interactivo SOM/UMAP.
+**Objetivo:** Construir una única aplicación React + Vite que integre el tablero ejecutivo en 7 Dimensiones Estratégicas, Benchmarking, constructor avanzado de `tlachia-metrics` y visor interactivo SOM/UMAP.
 
 ### 3.1. Stack y Navegación Principal
 - React 18 + Vite + `axios` + `lucide-react` + `plotly.js-dist-min` + `react-plotly.js`.
 - Barra superior unificada (inspirada en `tlachia-metrics/frontend/src/components/SuiteBar/`) con 4 vistas principales:
-  1. **Panorama Institucional (7 Actos)** — Ruta por defecto (`/institution/:slug`).
+  1. **Panorama Institucional (7 Dimensiones)** — Ruta por defecto (`/institution/:slug`).
   2. **Benchmarking Comparativo** — Comparación directa entre *N* instituciones/dependencias.
   3. **Constructor de Corpus & Métricas** — Flujo completo de `tlachia-metrics`.
   4. **Copiloto TlachIA** — Enlace contextual hacia `TlachIA-Agentic` (`VITE_LIBRECHAT_URL`) enviando `tenant_slug` / `corpus_id` activo.
 
-### 3.2. Implementación de los 7 Actos (`InstitutionTemplatePage.jsx`)
+### 3.2. Implementación de las 7 Dimensiones (`InstitutionTemplatePage.jsx`)
 - **Cabecera Parametrizable:** selector de tenant (`UNAM`, `Fac. Ciencias`, `CINVESTAV`, `UAM`, `USP`), aplicación dinámica de `branding.primary_color` / `accent_color` / logo en variables CSS, badges ROR y OpenAlex ID, y selector temporal global (`Histórico`, `Últimos 5 años`, `Últimos 10 años`, `Personalizado`).
-- **Barra Sticky de Navegación por Actos:** *Magnitud · Trayectoria · Conocimiento · Colaboración · Sostenibilidad · Claustro SNII · Evidencia*.
-- **Carga progresiva (`useInstitutionSection.js`):** cada acto dispara su endpoint `/api/v1/institutions/{slug}/*` solo al entrar en viewport (usando `IntersectionObserver`) o al cambiar el filtro temporal.
-  - **Acto 1 (`Act1MagnitudeImpact.jsx`):** 5 KPIs Hero arriba del pliegue + bloque 2 columnas (Tiers T1–T4, Top 1%, Percentil, Velocidad de citación) con tooltips metodológicos (`?`).
-  - **Acto 2 (`Act2TrajectoryPublishing.jsx`):** Gráfico Plotly dual sincronizado (Documentos vs FWCI anual) + 3 columnas (evolución OA apilada 6 vías, Donut OA + **Gasto APC USD / Ahorro Diamante**, tipos de documentos) + botón *"Abrir comparación contra pares"*.
-  - **Acto 3 (`Act3KnowledgeStructure.jsx`):** Gini + Sunburst interactivo 4 niveles + evolución temática + botón bajo demanda **"Explorar Topología SOM / UMAP"** (abre panel/drawer de `TopologyExplorer.jsx` conectado a `/api/v1/topology/*`).
-  - **Acto 4 (`Act4CollaborationNetwork.jsx`):** Mapa coroplético Plotly + tendencia anual `% Colaboración Internacional` + tablas Top socios nacionales y extranjeros.
-  - **Acto 5 (`Act5SustainabilitySDGs.jsx`):** Matriz interactiva de 17 ODS; hacer clic en un ODS filtra automáticamente la tabla documental del Acto 7 y desplaza al usuario con scroll suave.
-  - **Acto 6 (`Act6SniiSubdepsPreview.jsx`):** Renderizado condicional según `features.show_snii_subdependencies_preview`; muestra barras reales por nivel SNII, áreas y treemap de subdependencias con `% cobertura ORCID / OpenAlex` + nota metodológica explícita.
-  - **Acto 7 (`Act7EvidenceAndAI.jsx`):** Botón *"Profundizar en Copiloto TlachIA (LibreChat)"* + tabla paginada de publicaciones filtrable por año, ODS, OA y búsqueda libre con enlaces a DOI y OpenAlex.
+- **Barra Sticky de Navegación por Dimensiones:** *Magnitud · Trayectoria · Conocimiento · Colaboración · Sostenibilidad · Claustro SNII · Evidencia*.
+- **Carga progresiva (`useInstitutionSection.js`):** cada dimensión dispara su endpoint `/api/v1/institutions/{slug}/*` solo al entrar en viewport (usando `IntersectionObserver`) o al cambiar el filtro temporal.
+  - **Dimensión 1 (`Dim1MagnitudeImpact.jsx`):** 5 KPIs Hero arriba del pliegue + bloque 2 columnas (Tiers T1–T4, Top 1%, Percentil, Velocidad de citación) con tooltips metodológicos (`?`).
+  - **Dimensión 2 (`Dim2TrajectoryPublishing.jsx`):** Gráfico Plotly dual sincronizado (Documentos vs FWCI anual) + 3 columnas (evolución OA apilada 6 vías, Donut OA + **Gasto APC USD / Ahorro Diamante**, tipos de documentos) + botón *"Abrir comparación contra pares"*.
+  - **Dimensión 3 (`Dim3KnowledgeStructure.jsx`):** Gini + Sunburst interactivo 4 niveles + evolución temática + botón bajo demanda **"Explorar Topología SOM / UMAP"** (abre panel/drawer de `TopologyExplorer.jsx` conectado a `/api/v1/topology/*`).
+  - **Dimensión 4 (`Dim4CollaborationNetwork.jsx`):** Mapa coroplético Plotly + tendencia anual `% Colaboración Internacional` + tablas Top socios nacionales y extranjeros.
+  - **Dimensión 5 (`Dim5SustainabilitySDGs.jsx`):** Matriz interactiva de 17 ODS; hacer clic en un ODS filtra automáticamente la tabla documental de la Dimensión 7 y desplaza al usuario con scroll suave.
+  - **Dimensión 6 (`Dim6SniiSubdepsPreview.jsx`):** Renderizado condicional según `features.show_snii_subdependencies_preview`; muestra barras reales por nivel SNII, áreas y treemap de subdependencias con `% cobertura ORCID / OpenAlex` + nota metodológica explícita.
+  - **Dimensión 7 (`Dim7EvidenceAndAI.jsx`):** Botón *"Profundizar en Copiloto TlachIA (LibreChat)"* + tabla paginada de publicaciones filtrable por año, ODS, OA y búsqueda libre con enlaces a DOI y OpenAlex.
 
 ### 3.3. Integración del Constructor Avanzado y Visor SOM/UMAP
 - Portar y adaptar a `/api/v1/corpus/*` los componentes de `tlachia-metrics/frontend/src/components/`: `ScopusControls.jsx`, `PubmedControls.jsx`, `MetricsConfigTab.jsx`, `TablePreviewTab.jsx`, `CitingWorksModal.jsx`, `CorpusManagerModal.jsx`.
@@ -228,7 +228,7 @@ backend/app/
   - Pestaña **UMAP**: scatter interactivo 2D/3D coloreado por cluster HDBSCAN o campo/subcampo, con inspección de puntos al hover/clic.
 
 **Verificación Fase 3:**
-- Build limpio (`npm run build`), navegación fluida entre los 5 tenants semilla, carga de Acto 1–2 sin esperar por Acto 4–7, interacción de filtro ODS → Acto 7, y renderizado en vivo de un mapa SOM/UMAP.
+- Build limpio (`npm run build`), navegación fluida entre los 5 tenants semilla, carga de Dimensión 1–2 sin esperar por Dimensión 4–7, interacción de filtro ODS → Dimensión 7, y renderizado en vivo de un mapa SOM/UMAP.
 
 ---
 
@@ -260,7 +260,7 @@ backend/app/
 4. **Configuración dual de LLM en `librechat.yaml`:**
    - Mantener listos los perfiles de **C3 UNAM (`gpt-oss-120b`)** y **Google Gemini** (`GEMINI_API_KEY`) con Langfuse activado para auditar consumo de tokens, latencia y llamadas a herramientas MCP.
 5. **Enlace bidireccional con el Portal Web:**
-   - Permitir abrir LibreChat desde el Acto 7 o desde `TablePreviewTab` pre-cargando un prompt contextual con el `tenant_slug` o `package_name` activo.
+   - Permitir abrir LibreChat desde la Dimensión 7 o desde `TablePreviewTab` pre-cargando un prompt contextual con el `tenant_slug` o `package_name` activo.
 
 **Verificación Fase 4:**
 - Desde LibreChat, solicitar un estudio comparativo entre UNAM y CINVESTAV usando `gpt-oss-120b` o Gemini: confirmar en los logs de Langfuse que el agente invoca `sos_tlachiametrics` / `sos_openalex` / `sos_knomap` contra ClickHouse (sin usar la API pública gratuita de OpenAlex) y renderiza artefactos Plotly en el panel lateral.
@@ -274,9 +274,9 @@ backend/app/
 2. **Suite de resiliencia y concurrencia (`tests/test_concurrency.py`):**
    - Disparar 4 peticiones simultáneas a `/api/v1/topology/som` y `/api/v1/corpus/jobs` comprobando que `job_worker.py` encola correctamente respetando los límites (`max 2 pushdown`, `max 1 GPU`) sin `MEMORY_LIMIT_EXCEEDED` ni `CUDA OOM`.
 3. **Pruebas End-to-End (`tests/e2e/` con Playwright):**
-   - Flujo 1: Carga de `unam` → verificación visual de Acto 1–6 → clic en ODS 13 → filtrado en Acto 7.
-   - Flujo 2: Cambio a `usp` → verificación de que el Acto 6 (SNII) se oculta automáticamente.
-   - Flujo 3: Apertura bajo demanda de SOM/UMAP en Acto 3.
+   - Flujo 1: Carga de `unam` → verificación visual de Dimensiones 1–6 → clic en ODS 13 → filtrado en Dimensión 7.
+   - Flujo 2: Cambio a `usp` → verificación de que la Dimensión 6 (SNII) se oculta automáticamente.
+   - Flujo 3: Apertura bajo demanda de SOM/UMAP en Dimensión 3.
    - Flujo 4: Consulta en LibreChat (`TlachIA-Agentic`) generando un artefacto visual y traza en Langfuse.
 
 ---
@@ -285,5 +285,5 @@ backend/app/
 
 1. **Bloque 1 (Datos):** Ejecutar Fase 1 (`sql/init_core_db.py`, `sql/materialized_views.sql`, `sql/populate_inst_mvs.py`, `sql/seed_tenants_and_snii.py`) y validar tiempos en ClickHouse.
 2. **Bloque 2 (API & Motores):** Construir Fase 2 (`backend/app/routers/*`, `viz_adapter.py`, `job_worker.py`) y pasar `pytest` de paridad y caché SOM/UMAP.
-3. **Bloque 3 (Frontend):** Construir Fase 3 (`InstitutionTemplatePage.jsx`, `Act1..Act7`, `TopologyExplorer.jsx`, integración de componentes `tlachia-metrics`).
+3. **Bloque 3 (Frontend):** Construir Fase 3 (`InstitutionTemplatePage.jsx`, `Dim1..Dim7`, `TopologyExplorer.jsx`, integración de componentes `tlachia-metrics`).
 4. **Bloque 4 (MCP & LibreChat):** Completar Fase 4 (`sos_tlachiametrics`, ajustes en `sos-mcp-services` y `librechat.yaml`) y cerrar con la Fase 5 (Playwright E2E).

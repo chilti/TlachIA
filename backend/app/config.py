@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     )
 
     tlachia_env: str = "development"
+    portal_mode: str = "suite"  # "suite" | "institutional"
+    locked_tenant_slug: str = ""  # e.g. "unam" when deployed as dedicated institutional portal
     tlachia_core_db: str = "./data/tlachia_core.db"
     data_dir: str = "./data"
     cache_dir: str = "./data/cache"

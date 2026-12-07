@@ -68,3 +68,4 @@ uvicorn app.main:app --app-dir backend --reload --port 8000
 
 - Plan detallado de implementación (Fases 0 a 5): [docs/PLAN_IMPLEMENTACION_DETALLADO.md](docs/PLAN_IMPLEMENTACION_DETALLADO.md)
 - Entorno local con túnel SSH y auditoría de rutas entre repositorios: [docs/ENTORNO_RAMIRO_Y_RUTAS.md](docs/ENTORNO_RAMIRO_Y_RUTAS.md)
+- Análisis del marco VIT^L, iniciativas internacionales y convergencia con el Reglamento Interior de la SECIHTI: [docs/ANALISIS_VITAL_E_INICIATIVAS.md](docs/ANALISIS_VITAL_E_INICIATIVAS.md)

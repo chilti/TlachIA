@@ -61,6 +61,7 @@ flowchart TB
 2. **Cero `JOIN`s relacionales en ClickHouse:** Todas las consultas sobre `rag.works_flat` deben usar `ARRAY JOIN` local y funciones de arreglo (`has`, `arrayExists`, `arrayCount`), respetando `max_threads=4` y `max_memory_usage=8GB`.
 3. **Configuración por `.env`:** Cero credenciales en código fuente y cero rutas absolutas de servidor (`/home/...`, `/mnt/...`).
 4. **Separación de latencias:** Las vistas de las 7 Dimensiones deben leer de vistas materializadas/cubos (`< 100 ms`). Todo cálculo pesado (`ClickHousePushdownEngine`, `SOMSolver`, `run_umap`) debe pasar por la cola asíncrona (`job_worker.py`) con caché en disco.
+5. **Modo Dual de Despliegue (Suite Completa vs. Portal Institucional Transferible):** La misma base de código debe poder desplegarse tanto como suite completa multi-institución (`PORTAL_MODE=suite`) como **portal oficial dedicado y transferible a una institución específica** (`PORTAL_MODE=institutional` + `LOCKED_TENANT_SLUG=unam`, p. ej. bajo un dominio `.unam.mx`), desacoplando la vista de las 7 Dimensiones de los módulos avanzados y aislando el acceso a datos detrás de `institution_service.py`.
 
 ---
 
@@ -227,8 +228,22 @@ backend/app/
   - Pestaña **SOM**: selector de plano de componente (cualquier indicador), U-Matrix 2D/3D, coloreado por cluster Vesanto, tabla de entidades por neurona/cluster.
   - Pestaña **UMAP**: scatter interactivo 2D/3D coloreado por cluster HDBSCAN o campo/subcampo, con inspección de puntos al hover/clic.
 
+### 3.4. Arquitectura de Modo Portal Institucional Dedicado / Transferible (`PORTAL_MODE`)
+
+Para permitir que el **Panorama Institucional** pueda entregarse y hospedarse como un portal independiente de una institución (p. ej. portal oficial de la UNAM bajo dominio `.unam.mx`), el backend y el frontend deben respetar tres reglas estructurales:
+
+1. **Desacoplamiento del módulo `src/modules/panorama/`:**
+   - Los componentes `Dim1..Dim7` e `InstitutionTemplatePage.jsx` no deben importar directamente módulos pesados del Constructor de Corpus (`ScopusControls`, `MetricsConfigTab`).
+   - Todo acceso desde el Panorama hacia herramientas avanzadas (*"Construir corpus"*, *"Explorar Topología SOM/UMAP"*, *"Abrir Copiloto"*) debe estar condicionado por banderas declarativas en `tenant_config.features` (`enable_corpus_builder`, `enable_topology`, `enable_copilot`, `enable_benchmarking`).
+2. **Bloqueo opcional de Tenant (`PORTAL_MODE` y `LOCKED_TENANT_SLUG`):**
+   - En `PORTAL_MODE=suite` (por defecto), se muestra la navegación completa de la suite y el selector global de instituciones.
+   - En `PORTAL_MODE=institutional` con `LOCKED_TENANT_SLUG=unam` (`VITE_PORTAL_MODE=institutional`, `VITE_DEFAULT_TENANT=unam`), la ruta raíz `/` abre directamente el Panorama de esa institución (permitiendo navegar únicamente entre la entidad matriz y sus subdependencias autorizadas), ocultando rutas de administración multi-tenant o módulos deshabilitados, y aplicando en el backend el filtro de seguridad correspondiente sobre `/api/v1/tenants` y `/api/v1/institutions/*`.
+3. **Abstracción de proveedor de datos en `services/institution_service.py`:**
+   - Ningún router HTTP de `institutions.py` debe contener SQL directo de ClickHouse; todas las lecturas de las 7 Dimensiones pasan por `institution_service.py`.
+   - Esto permite dos esquemas de entrega institucional sin tocar el frontend ni los contratos REST: **(a)** portal web en servidor institucional consumiendo las vistas `inst_*_mv` del clúster central, o **(b)** **entrega autónoma (*Standalone Edition*)** leyendo de un paquete recortado local (tablas agregadas + obras de la institución en Parquet/DuckDB o ClickHouse ligero de pocos GB) operable en una máquina virtual estándar.
+
 **Verificación Fase 3:**
-- Build limpio (`npm run build`), navegación fluida entre los 5 tenants semilla, carga de Dimensión 1–2 sin esperar por Dimensión 4–7, interacción de filtro ODS → Dimensión 7, y renderizado en vivo de un mapa SOM/UMAP.
+- Build limpio (`npm run build`) validado tanto en `VITE_PORTAL_MODE=suite` como en `VITE_PORTAL_MODE=institutional` (`VITE_DEFAULT_TENANT=unam`), navegación fluida entre los 5 tenants semilla, carga de Dimensión 1–2 sin esperar por Dimensión 4–7, interacción de filtro ODS → Dimensión 7, y renderizado en vivo de un mapa SOM/UMAP.
 
 ---
 

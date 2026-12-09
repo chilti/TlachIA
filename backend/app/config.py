@@ -45,6 +45,14 @@ class Settings(BaseSettings):
     # Copilot / Agentic link
     librechat_url: str = "http://localhost:3080"
 
+    # External Literature & ORCID OAuth
+    openalex_local_api: str = "http://127.0.0.1:5012"
+    orcid_client_id: str = ""
+    orcid_client_secret: str = ""
+    orcid_redirect_uri: str = "http://localhost:5173/auth/callback"
+    admin_orcids: str = ""
+    valid_orcids: str = ""
+
     def resolve_path(self, raw_path: str) -> Path:
         p = Path(raw_path)
         return p if p.is_absolute() else (REPO_ROOT / p).resolve()
